@@ -25,3 +25,8 @@ Start VM
 Check Ansible connection to VM
 
     $ ansible -i inventory databases -m ping --ask-pass -v
+
+
+### Install PostgreSQL
+
+    $ ansible-playbook -i inventory install_postgresql.yml --ask-pass -v

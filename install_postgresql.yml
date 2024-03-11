@@ -1,0 +1,81 @@
+ # https://wiki.freebsd.org/PostgreSQL/Setup
+
+---
+- name: Install Postgres db
+  hosts: databases
+  #become: yes
+  vars:
+    pg_data: /var/lib/pgsql/data
+  
+  tasks:
+
+    - name: Install packages
+      ansible.builtin.package:
+        name:
+          - postgresql15-server
+          - postgresql15-client
+          - sudo # required for Ansible become_user
+        state: present
+
+
+    - name: Enable service in /etc/rc.conf:postgresql_enable="YES"
+      ansible.builtin.service:
+        name: postgresql
+        enabled: yes
+
+
+    - name: Create pg_data dir
+      file:
+        path: "{{ pg_data }}"
+        state: directory
+        owner: postgres
+        group: postgres
+
+
+    - name: Check if PostgreSQL cluster initialized
+      stat:
+        path: "{{ pg_data }}/PG_VERSION"
+      register: pg_cluster_initialized
+
+
+    - name: Run initdb to initialize a PostgreSQL database cluster
+      command: initdb
+      args:
+        creates: "{{ pg_data }}/PG_VERSION"
+      become: yes
+      become_user: postgres
+      environment:
+        PGDATA: "{{ pg_data }}"
+      when: pg_cluster_initialized.stat.exists == false
+
+
+    - name: Deliver PostgreSQL Client Authentication Configuration File
+      copy:
+        src: pg_configs/pg_hba.conf
+        dest: "{{ pg_data }}/pg_hba.conf"
+        owner: postgres
+        group: postgres
+        mode: 0600
+
+
+    - name: Deliver PostgreSQL configuration file
+      template:
+        src: pg_configs/postgresql.conf.j2
+        dest: "{{ pg_data }}/postgresql.conf"
+        owner: postgres
+        group: postgres
+        mode: 0600        
+
+
+    - name: Add PGDATA to /etc/rc.conf
+      lineinfile:
+        path: /etc/rc.conf
+        line: postgresql_data="{{ pg_data }}"
+
+
+    - name: Ensure PostgreSQL service started
+      ansible.builtin.service:
+        name: postgresql
+        state: started
+      environment:
+        PGDATA: "{{ pg_data }}"
