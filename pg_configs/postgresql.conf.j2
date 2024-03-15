@@ -57,7 +57,7 @@
 
 # - Connection Settings -
 
-listen_addresses = '*'		# what IP address(es) to listen on;
+listen_addresses = '0.0.0.0'		# what IP address(es) to listen on;
 					# comma-separated list of addresses;
 					# defaults to 'localhost'; use '*' for all
 					# (change requires restart)
@@ -216,7 +216,9 @@ dynamic_shared_memory_type = posix	# the default is usually the first option
 					#   fsync
 					#   fsync_writethrough
 					#   open_sync
-#full_page_writes = on			# recover from partial page writes
+
+full_page_writes = off			# recover from partial page writes; ZFS prevents partial page writes, so disable it
+
 #wal_log_hints = off			# also do full page writes of non-critical updates
 					# (change requires restart)
 #wal_compression = off			# enables compression of full-page writes;
@@ -476,10 +478,10 @@ log_destination = 'syslog'
 					# in all cases.
 
 # These are relevant when logging to syslog:
-#syslog_facility = 'LOCAL0'
-#syslog_ident = 'postgres'
-#syslog_sequence_numbers = on
-#syslog_split_messages = on
+syslog_facility = 'LOCAL0'
+syslog_ident = 'postgres'
+syslog_sequence_numbers = on
+syslog_split_messages = on
 
 # This is only relevant when logging to eventlog (Windows):
 # (change requires restart)
@@ -487,6 +489,7 @@ log_destination = 'syslog'
 
 # - When to Log -
 
+log_min_messages = {{ pg_log_min_messages }}
 #log_min_messages = warning		# values in order of decreasing detail:
 					#   debug5
 					#   debug4

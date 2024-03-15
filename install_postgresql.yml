@@ -6,15 +6,20 @@
   #become: yes
   vars:
     pg_data: /var/lib/pgsql/data
+    pg_log_min_messages: info
+    pg_syslog_log_file_path: /var/log/postgresql.log
   
   tasks:
 
     - name: Install packages
       ansible.builtin.package:
         name:
+          - htop
           - postgresql15-server
           - postgresql15-client
+          - tmux
           - sudo # required for Ansible become_user
+          - vim
         state: present
 
 
@@ -56,6 +61,8 @@
         owner: postgres
         group: postgres
         mode: 0600
+      notify:
+        - restart postgresql        
 
 
     - name: Deliver PostgreSQL configuration file
@@ -64,7 +71,9 @@
         dest: "{{ pg_data }}/postgresql.conf"
         owner: postgres
         group: postgres
-        mode: 0600        
+        mode: 0600
+      notify:
+        - restart postgresql
 
 
     - name: Add PGDATA to /etc/rc.conf
@@ -73,9 +82,50 @@
         line: postgresql_data="{{ pg_data }}"
 
 
+    - name: Check if log file exists
+      stat:
+        path: "{{ pg_syslog_log_file_path }}"
+      register: pg_syslog_log_file_exists
+
+
+    - name: Create postgresql log file for syslog if not exists
+      file:
+        path: "{{ pg_syslog_log_file_path }}"
+        state: touch
+        owner: root
+        group: wheel
+        mode: 0600
+      when: pg_syslog_log_file_exists.stat.exists == false
+    
+
+    - name: Deliver syslog config file
+      template:
+        src: pg_configs/syslog_postgresql.conf.j2
+        dest: /etc/syslog.d/postgresql.conf
+        owner: postgres
+        group: postgres
+        mode: 0600
+      notify:
+        - restart syslog
+
+
     - name: Ensure PostgreSQL service started
       ansible.builtin.service:
         name: postgresql
         state: started
       environment:
         PGDATA: "{{ pg_data }}"
+
+
+
+  handlers:
+    - name: restart syslog
+      ansible.builtin.service:
+        name: syslogd
+        state: restarted
+
+    - name: restart postgresql
+      ansible.builtin.service:
+        name: postgresql
+        state: restarted      
+
