@@ -5,7 +5,9 @@
   hosts: databases
   #become: yes
   vars:
-    pg_data: /var/lib/pgsql/data
+    zpool_name: pgdata_pool
+    zfs_pgdata: "{{ zpool_name }}/pgsql_data"
+    pg_data: "/{{ zfs_pgdata }}"
     pg_log_min_messages: info
     pg_syslog_log_file_path: /var/log/postgresql.log
   
@@ -27,6 +29,22 @@
       ansible.builtin.service:
         name: postgresql
         enabled: yes
+
+
+    - name: Create RAID-Z ZFS pool if not exists
+      command: "zpool create {{ zpool_name }} raidz ada1 ada2 ada3"
+      args:
+        creates: "{{ zpool_name }}"
+
+
+    - name: Create a new file system in pgdata zpool
+      community.general.zfs:
+        name: "{{ zfs_pgdata }}"
+        state: present
+        extra_zfs_properties:
+          copies: 2
+          # https://docs.freebsd.org/en/books/handbook/zfs/#zfs-zfs-compression
+          compression: zstd
 
 
     - name: Create pg_data dir
