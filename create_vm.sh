@@ -1,23 +1,32 @@
 #/bin/bash
 
 # create disks
-
 MAIN_DISK="vm_disk.img"
-PG_DATA_DISK="pgdata_disk.img"
+MAIN_DISK_SIZE="10G"
 
-# create disk for system
-if [ ! -e "$MAIN_DISK" ]; then
-    qemu-img create -f qcow2 $MAIN_DISK 10G
-else
-    echo "$MAIN_DISK exists"
-fi
+# zfs pool for pgdata dir
+PG_DATA_DISK1="pgdata_disk1.img"
+PG_DATA_DISK2="pgdata_disk2.img"
+PG_DATA_DISK3="pgdata_disk3.img"
+PG_DATA_DISK_SIZE="2G"
 
-# create disk pg_data
-if [ ! -e "$PG_DATA_DISK" ]; then
-    qemu-img create -f qcow2 $PG_DATA_DISK 2G
-else
-    echo "$PG_DATA_DISK exists"
-fi
+
+create_disk_if_not_exists() {
+    local disk_path="$1"
+    local disk_size="$2"
+    
+    if [ ! -f "$disk_path" ]; then
+        qemu-img create -f qcow2 "$disk_path" "$disk_size"
+        echo "Disk $disk_path created."
+    else
+        echo "Disk $disk_path already exists."
+    fi
+}
+
+create_disk_if_not_exists $MAIN_DISK $MAIN_DISK_SIZE
+create_disk_if_not_exists $PG_DATA_DISK1 $PG_DATA_DISK_SIZE
+create_disk_if_not_exists $PG_DATA_DISK2 $PG_DATA_DISK_SIZE
+create_disk_if_not_exists $PG_DATA_DISK3 $PG_DATA_DISK_SIZE
 
 
 # download FreeBSD-14.0-RELEASE-amd64-bootonly.iso
