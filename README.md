@@ -1,7 +1,7 @@
 
 ### Prepare VM
 
-Create VM, then follow installation of FreeBSD
+Create VM, then follow installation of FreeBSD  
 Allow ssh root login with password (insecure), install python3
 
     ./create_vm.sh
